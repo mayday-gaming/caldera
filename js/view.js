@@ -8,6 +8,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { DIRS, SQ3 } from './world.js';
 import { FAC, B, seen, vis, armSeen } from './sim.js';
+import { Quality } from './quality.js';
 import { parts, colored } from './models.js';
 const NOISE = `float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
@@ -35,7 +36,7 @@ export class View {
     const gm = this.gm = new T.DataTexture(new Uint8Array([120, 195, 255, 255]), 4, 1, T.RedFormat); gm.minFilter = gm.magFilter = T.NearestFilter; gm.needsUpdate = true; this.toon = (o, flat) => { const m = new T.MeshToonMaterial({gradientMap: gm, ...o}); if (flat) m.flatShading = true; return m; };
     this.mat = {b: this.toon({vertexColors: true}), m: std({roughness: .3, metalness: .6, envMapIntensity: 3.4}), g: new T.MeshBasicMaterial({vertexColors: true})};
     this.fmat = FAC.map(f => this.toon({color: f.c, emissive: f.c, emissiveIntensity: .14, side: T.DoubleSide})); this.fmat[-1] = this.toon({color: '#a09886', side: T.DoubleSide});
-    this.sky(); this.particles(); this.post(); this.ray = new T.Raycaster(); this.time = 0; this.frames = [0, 0]; this.build = {}; this.units = new Map(); this.resize();
+    this.sky(); this.particles(); this.post(); this.ray = new T.Raycaster(); this.time = 0; this.frames = [0, 0]; this.quality = new Quality(n => this.setLevel(n)); this.build = {}; this.units = new Map(); this.resize();
   }
   sky() {
     this.cu = {t: {value: 0}, lit: {value: new T.Color()}, shd: {value: new T.Color()}, sd: {value: new T.Vector2(1, 0)}, view: {value: new T.Vector2(0, 1)}, c: {value: new T.Vector2()}};
@@ -167,5 +168,9 @@ export class View {
     this.upd(this.smk, dt); this.upd(this.fire, dt); const s = this.h / this.zoom * this.pr; this.smk.o.material.uniforms.s.value = s; this.fire.o.material.uniforms.s.value = s; this.route(S, ui.route, ui.routeOk);
   }
   render(ms) { const th = Math.max(1, this.pr * 1.15); this.ink.uniforms.w.value = th; this.R.shadowMap.autoUpdate = false; if ((this.fc = (this.fc || 0) + 1) % 3 === 1) this.R.shadowMap.needsUpdate = true; this.ink.uniforms.wpx.value = this.zoom / (this.h * this.pr); this.ink.uniforms.amt.value = Math.max(.3, Math.min(1, 1.42 - this.zoom / 48)); this.ink.uniforms.cr.value = Math.max(0, Math.min(.6, 1.1 - this.zoom / 32)); this.comp.render(); // qualità adattiva
-    if (document.hidden || ms > 400) return; this.frames[0] += ms; if (++this.frames[1] >= 50) { const a = this.frames[0] / 50; this.frames = [0, 0]; if (a > 27 && !this.lock) { if (this.pr > 1) this.pr = Math.max(1, this.pr - .35); else if (this.R.shadowMap.enabled && this.sun.shadow.mapSize.x > 1024) { this.sun.shadow.mapSize.set(1024, 1024); this.sun.shadow.map?.dispose(); this.sun.shadow.map = null; } else if (this.bloom.enabled) { this.bloom.enabled = false; this.lens.uniforms.k.value = .6; } else if (this.pr > .7) this.pr = .7; this.resize(); } } }
+    if (document.hidden || ms > 400) return; if (this.warm === undefined) this.warm = 60; if (this.warm-- > 0) return; this.warm = 0;
+    this.frames[0] += ms; if (++this.frames[1] < 50) return; const avg = this.frames[0] / 50; this.frames = [0, 0]; this.quality.sample(avg); }
+  setLevel(n) { // 0 = piena qualità, poi via via più leggero
+    const top = this.top ??= this.pr, L = [[top, 1, 1], [Math.max(1, top * .62), 1, 1], [1, 0, 1], [.75, 0, 0]][n], size = L[1] ? (this.touch ? 2048 : 3072) : 1024, sh = this.sun.shadow; this.pr = L[0]; this.bloom.enabled = !!L[2]; this.lens.uniforms.k.value = L[2] ? 1 : .6;
+    if (sh.mapSize.x !== size) { sh.mapSize.set(size, size); sh.map?.dispose(); sh.map = null; } this.warm = 12; this.resize(); }
 }

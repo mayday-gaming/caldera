@@ -43,5 +43,6 @@ The rules never touch the screen. Game state is plain JSON, so it can be saved, 
 | `js/ai.js` | Rival factions |
 | `js/view.js` | Three.js scene, read-only over the state |
 | `js/models.js`, `js/portraits.js` | Procedural models and leader portraits |
+| `js/quality.js` | Adaptive rendering quality |
 | `js/audio.js` | Adaptive music and sound effects, fully synthesized |
 | `js/ui.js`, `js/main.js` | Interface, input, game loop |
