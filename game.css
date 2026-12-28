@@ -92,5 +92,5 @@ h1,h2,h3,.sign h2,.br b,.era,.talk h2,.box h2{font-family:Bangers,Impact,sans-se
 #panel .hand:has(.stn){gap:6px;padding-inline:8px}#panel .stn{flex:1 0 78px;padding-inline:3px}#panel .foe{min-width:96px;padding:8px 5px}#panel .foe span{font-size:13px;line-height:1.1;text-align:center}.stn svg{width:40px;height:40px}#panel .stn small{font-size:13px}
 #pick{gap:12px;justify-content:flex-start}.poster2{flex-basis:76vw}#pick header p{font-size:16px}#title{background:linear-gradient(0deg,#1a100cc0,#1a100c50 50%,#0000 80%)}.poster h1{font-size:104px}.poster p{font-size:17px;margin:16px 0}#hint{display:none}}
 @media(max-height:680px){#pick{justify-content:flex-start}.poster2 .pt{height:190px}}
-@media(max-height:620px) and (min-width:721px){#gauge .dial,#gauge h3{display:none}#power{bottom:calc(84px + var(--sb))}#scout{bottom:calc(148px + var(--sb))!important}}
+@media(max-height:620px) and (min-width:721px){#gauge .dial,#gauge h3{display:none}#power{bottom:calc(100px + var(--sb))}#scout{bottom:calc(166px + var(--sb))!important}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
