@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><title>Caldera</title>
+<meta name="claude:search" content="Caldera è un gioco di strategia in tempo reale giocabile nel browser: un'isola steampunk a fumetti sospesa sulle nuvole, vista isometrica 3D, quattro leader tra cui scegliere, da 23 a 55 province da conquistare, con rivolte ed eventi. La nebbia di guerra nasconde le terre inesplorate. Si scelgono scoperte in quattro epoche. Si costruiscono miniere e fonderie, si arruolano fucilieri, camminatori e dirigibili, si trattano patti e alleanze con tre fazioni guidate dal computer. RTS, 4X, conquista di territori, diplomazia.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700;800&family=Bangers&family=Smythe&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="game.css"></head>
+<body>
+<canvas id="c" aria-label="Mappa di gioco"></canvas><div id="storm" hidden></div><div id="tags" aria-hidden="true"></div>
+<section id="title"><div class="poster"><h1>Caldera</h1><p>Un’isola sospesa sulle nuvole, decine di province, una sola grande caldaia che le tiene in volo. Costruisci, arma, tratta. Poi prenditela.</p>
+<div id="diff" class="seg" role="group" aria-label="Difficoltà"><button data-d="0">Apprendista</button><button data-d="1" class="on">Ingegnere</button><button data-d="2">Barone</button></div>
+<div id="len" class="seg" role="group" aria-label="Durata della partita"><button data-l="0">Rapida, 10 min</button><button data-l="1" class="on">Lunga, 20 min</button><button data-l="2">Epica, 40 min</button></div>
+<button id="play" class="big" disabled>Accendo le caldaie…</button><button id="cont" class="ghost" hidden>Riprendi la partita</button></div></section>
+<div id="hud" hidden>
+<header id="top"><div id="res"></div><button id="tech" data-a="tech" aria-label="Scoperte"></button><div id="goal"></div><div id="sys"><button id="bHelp" aria-label="Come si gioca">?</button><button id="bSnd" aria-label="Suono" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16 8c2 2 2 6 0 8M18.500 5.500c4 4 4 9 0 13" /></svg></button><button id="bPause" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></div></header>
+<nav id="facs" aria-label="Fazioni"></nav><div id="todo"></div><div id="side"><div id="offers" aria-live="polite"></div><div id="log" aria-live="polite"></div></div><button id="scout" data-a="scout"></button><button id="power" data-a="power"></button>
+<div id="gauge"></div><aside id="panel" hidden></aside><div id="hint" hidden></div></div>
+<section id="pick" hidden></section>
+<div id="modal" hidden></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module" src="js/main.js"></script>
+<script>addEventListener('error',e=>{if(e.target.tagName==='SCRIPT'){const b=document.getElementById('play');b.textContent='Non riesco a caricare il motore grafico: ricarica la pagina'}},true)</script>
+</body></html>
