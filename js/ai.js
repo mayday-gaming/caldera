@@ -1,5 +1,5 @@
 // Le menti delle fazioni rivali.
-import { ready, need, B, U, FAC, WAR, PEACE, TRADE, ALLY, rnd, sum, val, owned, power, allU, canPay, forecast, path, heartT } from './sim.js';
+import { isolates, SAB, ready, need, B, U, FAC, WAR, PEACE, TRADE, ALLY, rnd, sum, val, owned, power, allU, canPay, forecast, path, heartT } from './sim.js';
 export function makeAI(W, G) {
   const foreign = (S, o, p) => W.prov[p].adj.some(n => S.prov[n].o !== o && !(S.prov[n].o >= 0 && S.st[o][S.prov[n].o] === ALLY));
   const enemy = (S, o, p) => { const w = S.prov[p].o; return w < 0 || (w !== o && S.st[o][w] === WAR); };
@@ -19,15 +19,19 @@ export function makeAI(W, G) {
     f.valve = f.heat > 70 ? 0 : f.heat < 15 && rnd(S) < .3 ? 2 : f.valve === 2 && f.heat < 70 ? 2 : 1;
   }
   function lead(S, o) { const f = S.fac[o]; if (f.cd > 0) return; const id = FAC[o].id; if (id < 2) { if (rnd(S) < .3) G.power(S, o); return; } const t = S.prov.map((p, i) => i).filter(i => G.canPower(S, o, i) && (id === 3 || sum(S.prov[i].u) > 8)); if (t.length) G.power(S, o, t.reduce((a, b) => val(S.prov[b].u) > val(S.prov[a].u) ? b : a)); }
+  function saboteurs(S, o) { // colpisce dove isola di più, o dove sta già attaccando
+    const f = S.fac[o]; if (f.sb > 0 || f.res[0] < SAB.cost + 90 || rnd(S) > .22) return; let best = -1, bs = 1.5;
+    S.prov.forEach((p, i) => { if (p.o === o || !G.canSab(S, o, i)) return; const s = isolates(S, W, p.o, -1, i) + (S.bat[i]?.o === o ? 1.5 : 0) + rnd(S) * .3; if (s > bs) { bs = s; best = i; } }); if (best >= 0) G.sabotage(S, o, best); }
   function military(S, o) {
+    saboteurs(S, o);
     if (ready(S, o)) G.learn(S, o, rnd(S) < .6 ? [0, 2, 1, 2][FAC[o].id] : Math.floor(rnd(S) * 3));
     lead(S, o);
     const mine = S.prov.map((p, i) => i).filter(i => S.prov[i].o === o && !S.bat[i]); let best = null, bs = -9; const fronts = mine.filter(i => W.prov[i].adj.some(n => enemy(S, o, n)));
     const seen = new Set();
     for (const i of fronts) for (const t of W.prov[i].adj) { if (!enemy(S, o, t) || seen.has(t)) continue; seen.add(t); if (S.arm.some(a => a.o === o && a.r[a.r.length - 1] === t)) continue;
       const src = W.prov[t].adj.filter(n => S.prov[n].o === o && !S.bat[n]), u = [0, 0, 0]; const parts = src.map(n => { const hot = W.prov[n].adj.some(a => a !== t && S.prov[a].o >= 0 && S.prov[a].o !== o && S.st[o][S.prov[a].o] === WAR), q = S.prov[n].u.map(x => Math.floor(x * (hot ? .7 : .92))); q.forEach((x, j) => u[j] += x); return [n, q]; });
-      if (sum(u) < 2) continue; const b = S.bat[t]; if (b && b.o !== o) continue; const f = forecast(S, W, u, t, o); if (f < (S.prov[t].o === 0 ? .3 : .22) && !(b && f > -.4)) continue;
-      const wo = S.prov[t].o; let s = f * 2 + (W.prov[t].cap >= 0 ? 1.4 : 0) + (W.prov[t].heart ? 1.2 + (S.heart.t / heartT(S)) * 4 : 0) + S.prov[t].b.filter(Boolean).length * .3 + (wo >= 0 ? .5 : .3) + (W.prov[t].dep !== 'plain' ? .3 : 0) + rnd(S) * .5; if (s > bs) { bs = s; best = [t, parts]; } }
+      if (sum(u) < 2) continue; const b = S.bat[t]; if (b && b.o !== o) continue; const f = forecast(S, W, u, t, o, src[0]); if (f < (S.prov[t].o === 0 ? .3 : .22) && !(b && f > -.4)) continue;
+      const wo = S.prov[t].o; let s = f * 2 + (W.prov[t].cap >= 0 ? 1.4 : 0) + (W.prov[t].heart ? 1.2 + (S.heart.t / heartT(S)) * 4 : 0) + S.prov[t].b.filter(Boolean).length * .3 + (wo >= 0 ? .5 : .3) + (W.prov[t].dep !== 'plain' ? .3 : 0) + rnd(S) * .5; if (wo >= 0) s += Math.min(1.2, isolates(S, W, wo, t) * .4); if (W.prov[t].adj.some(n => S.prov[n].o === o && S.prov[n].iso > 0) && src.some(n => !(S.prov[n].iso > 0))) s += .8; if (s > bs) { bs = s; best = [t, parts]; } }
     if (best) { for (const [n, q] of best[1]) if (sum(q) >= 1) G.send(S, o, n, best[0], q); return; }
     if (!fronts.length) return; // radunata verso il fronte
     const rally = fronts.reduce((a, b) => val(S.prov[b].u) > val(S.prov[a].u) ? b : a);
