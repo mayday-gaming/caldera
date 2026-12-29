@@ -81,5 +81,6 @@ export function genWorld(seed, size = 1) {
     e.pts.forEach((p, i) => { const w = mx.slice(Math.max(0, i - 2), i + 3); p[1] = Math.max(h[i], w.reduce((a, b) => a + b) / w.length) + .05; p[3] = h[i]; });
   }
   const railOf = (a, b) => rails.find(e => e.a === Math.min(a, b) && e.b === Math.max(a, b));
-  return {seed, size, R: 17 * K, tiles, prov, rails, tileAt, railOf};
+  const ids = new Map(rails.map((e, i) => [e.a + '-' + e.b, i])), railId = (a, b) => ids.get(Math.min(a, b) + '-' + Math.max(a, b));
+  return {railId, seed, size, R: 17 * K, tiles, prov, rails, tileAt, railOf};
 }
