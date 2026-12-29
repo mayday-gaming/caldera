@@ -1,3 +1,4 @@
+import { optionsFor, progress, holdTime } from './goals.js';
 // Regole del gioco. Lo stato S è JSON puro: si salva, si ricarica, si prova in Node.
 export const RES = ['Corone', 'Carbone', 'Ferro', 'Acciaio'];
 export const HOUSES = [
@@ -70,6 +71,9 @@ export function newGame(W, diff = 1, h = 0) {
   S.sc = []; S.loot = {}; W.prov.forEach((p, i) => { if (p.cap < 0 && !p.heart && Math.hypot(p.x - W.prov[1].x, p.z - W.prov[1].z) > 9 && rnd(S) < .6) S.loot[i] = [[0, 120], [1, 80], [2, 80], [3, 45], [4, 45]][Math.floor(rnd(S) * 5)]; });
   return S;
 }
+export const SURE = 5; // secondi prima di dare l'annuncio
+// il racconto pubblico: chi sta per vincere con il suo obiettivo
+export const closing = S => S.fac.findIndex(f => f.alive && f.obj?.t >= SURE);
 export const owned = (S, o) => S.prov.reduce((n, p) => n + (p.o === o), 0);
 export const power = (S, o) => { let v = 0; for (const p of S.prov) if (p.o === o) v += val(p.u); for (const a of S.arm) if (a.o === o) v += val(a.u); for (const k in S.bat) if (S.bat[k].o === o) v += val(S.bat[k].u); return v; };
 export const allU = (S, o) => { const v = [0, 0, 0], ad = u => u.forEach((n, i) => v[i] += n); for (const p of S.prov) if (p.o === o) ad(p.u); for (const a of S.arm) if (a.o === o) ad(a.u); for (const k in S.bat) if (S.bat[k].o === o) ad(S.bat[k].u); return v; };
@@ -166,8 +170,13 @@ export function makeSim(W) {
       if (r < .72) { const c = S.prov.map((_, i) => i).filter(i => W.prov[i].cap < 0 && !W.prov[i].heart && free(i)), pid = c[Math.floor(rnd(S) * c.length)]; S.fx.push({k: 'gold', pid, l: 110}); emit('gold', {pid}); return; }
       if (r < .85) { S.fx.push({k: 'storm', pid: -1, l: 40}); emit('storm'); return; }
       if (!S.fac[0].ai && S.offers.length < 3) { const e = 1 + Math.min(3, S.t / 500), u = [[Math.round(7 * e), 0, 0], [0, Math.round(3 * e), 0], [0, 0, Math.round(3 * e)]][Math.floor(rnd(S) * 3)]; S.offers.push({id: S.id++, from: -1, kind: 'merc', u, cost: Math.round(val(u) * 13 / 10) * 10, exp: 35, max: 35}); emit('offer', {from: -1}); } },
+    goals(S, dt) { // obiettivi segreti: indizi, conto alla rovescia, vittoria
+      S.fac.forEach((f, o) => { if (!f.alive) return; if (!f.obj) { const c = optionsFor(FAC[o].id); f.obj = {k: c[Math.floor(rnd(S) * c.length)], t: 0, seen: o === 0, lv: 0}; }
+        const g = f.obj, [n, t] = progress(S, W, o), k = n / t; if (!g.seen && S.st[0][o] === ALLY) { g.seen = true; emit('goalseen', {o, how: 'ally'}); }
+        if (g.lv < 1 && k >= .5 && S.t > 90) { g.lv = 1; if (!g.seen) emit('goalhint', {o}); }
+        if (n >= t && S.t > 240 * (S.pace || 1)) { const was = g.t; g.t += dt; if (was < SURE && g.t >= SURE) { g.seen = true; emit('goalstart', {o}); } if (g.t >= holdTime(S, o) && !S.win) S.win = {o, how: 'goal'}; } else if (g.t > 0) { if (g.t >= SURE) emit('goalstop', {o}); g.t = 0; } }); },
     fly(S, dt) { S.sc = (S.sc || []).filter(c => { const w = W.prov[c.pid], dx = w.x - c.x, dz = w.z - c.z, d = Math.hypot(dx, dz); if (d > .1 && !c.on) { const k = Math.min(1, 2.4 * dt / d); c.x += dx * k; c.z += dz * k; return true; }
-        if (!c.on) { c.on = 1; const g = S.loot?.[c.pid]; if (g) { if (g[0] === 4) S.fac[0].ing += g[1]; else S.fac[0].res[g[0]] += g[1]; delete S.loot[c.pid]; emit('loot', {pid: c.pid, k: g[0], n: g[1]}); } }
+        if (!c.on) { c.on = 1; const g = S.loot?.[c.pid]; if (g) { if (g[0] === 4) S.fac[0].ing += g[1]; else S.fac[0].res[g[0]] += g[1]; delete S.loot[c.pid]; emit('loot', {pid: c.pid, k: g[0], n: g[1]}); } const h = S.prov[c.pid].o; if (h > 0 && W.prov[c.pid].cap === h && S.fac[h].obj && !S.fac[h].obj.seen) { S.fac[h].obj.seen = true; emit('goalseen', {o: h, how: 'scout'}); } }
         const p = S.prov[c.pid], foe = p.o > 0 && S.st[0][p.o] === WAR && p.u[0] >= 5; c.l -= dt * (foe ? 3 : 1); if (c.l > 0) return true; emit('scoutend', {pid: c.pid, shot: foe, x: c.x, z: c.z}); return false; }); },
     canSab(S, o, pid) { const p = S.prov[pid]; return !!p && p.o >= 0 && p.o !== o && S.st[o][p.o] === WAR && (W.prov[pid].adj.some(n => S.prov[n].o === o) || (o === 0 && (S.sc || []).some(c => c.on && c.pid === pid))); },
     sabotage(S, o, pid) { const f = S.fac[o]; if (f.sb > 0 || f.res[0] < SAB.cost || !G.canSab(S, o, pid)) return false; f.res[0] -= SAB.cost; f.sb = SAB.cd; S.sab ||= {}; for (const n of W.prov[pid].adj) S.sab[W.railId(pid, n)] = SAB.t; S.sk = 0; emit('sabotage', {pid, o, to: S.prov[pid].o}); return true; },
@@ -234,7 +243,7 @@ export function makeSim(W) {
     take(S, pid, o, u) {
       const p = S.prov[pid], old = p.o; p.o = o; p.u = u.map(n => Math.ceil(n - .2)); p.q = []; p.rc = null; if (S.rl === pid && o !== 0) { S.rl = -1; emit('rallylost', {pid}); } p.dis = 14 * (S.pace || 1); p.iso = 0; p.hg = 0; S.sk = 0;
       const live = p.b.map((b, i) => b ? i : -1).filter(i => i >= 0); if (live.length > 1 && !has(S, o, 2, 2)) p.b[live[Math.floor(rnd(S) * live.length)]] = null;
-      emit('take', {pid, o, old}); if (old >= 0) { G.setRel(S, o, old, -8); if (!owned(S, old)) { S.fac[old].alive = false; S.arm = S.arm.filter(a => a.o !== old); for (const k in S.bat) if (S.bat[k].o === old) delete S.bat[k]; S.offers = S.offers.filter(f => f.from !== old && f.x !== old); emit('dead', {o: old, by: o}); if (old === 0) S.win = {o, how: 'fall'}; } }
+      emit('take', {pid, o, old}); if (old >= 0) { S.fac[o].won = (S.fac[o].won || 0) + 1; S.fac[old].won = Math.max(0, (S.fac[old].won || 0) - 1); G.setRel(S, o, old, -8); if (!owned(S, old)) { S.fac[old].alive = false; S.arm = S.arm.filter(a => a.o !== old); for (const k in S.bat) if (S.bat[k].o === old) delete S.bat[k]; S.offers = S.offers.filter(f => f.from !== old && f.x !== old); emit('dead', {o: old, by: o}); if (old === 0) S.win = {o, how: 'fall'}; } }
       if (owned(S, o) >= need(S, o) && !S.win) S.win = {o, how: 'land'};
     },
     arrive(S, a, pid) { // true se l'armata si ferma qui
@@ -246,7 +255,7 @@ export function makeSim(W) {
       S.bat[pid] = {o, u: a.u.map(Number), from: a.r[a.i - 1], t: 0, a0: sum(a.u), d0: sum(p.u), s: [1, 1], c: [0, 0], n: [4 + rnd(S) * 4, 4 + rnd(S) * 4], man: 0}; emit('battle', {pid, o, d: p.o}); return true;
     },
     step(S, dt) {
-      if (S.win) { if (S.fog?.some(f => f < 2)) look(S); return; } S.t += dt; G.fly(S, dt); G.fate(S, dt); if ((S.lk = (S.lk || 0) - dt) <= 0) { S.lk = .25; look(S); }
+      if (S.win) { if (S.fog?.some(f => f < 2)) look(S); return; } S.t += dt; G.fly(S, dt); G.fate(S, dt); G.goals(S, dt); if ((S.lk = (S.lk || 0) - dt) <= 0) { S.lk = .25; look(S); }
       if (S.sab) for (const k in S.sab) if ((S.sab[k] -= dt) <= 0) delete S.sab[k];
       if ((S.sk = (S.sk || 0) - dt) <= 0) { S.sk = .5; supply(S); }
       for (let o = 1; o < N; o++) { const n = owned(S, o), f = S.fac[o]; for (const lim of [need(S, o) - 8, need(S, o) - 3]) if (n >= lim && (f.rum || 0) < lim) { f.rum = lim; emit('rumor', {o, n}); } }
