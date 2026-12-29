@@ -18,6 +18,7 @@ Three.js and the fonts load from public CDNs, so the first load needs a connecti
 ## How it works
 
 - **Win** by governing enough provinces, or by holding the Heart, the central boiler, long enough.
+- **Secret objectives**: each leader draws one of two. Complete it, then hold it while everyone watches the countdown.
 - **Four leaders**, each with a trait and a power. The three you don't pick become rivals.
 - **Economy**: coal and iron feed foundries, steel builds walkers and airships. High pressure speeds everything up until something explodes.
 - **Battles**: assault beats fire, fire beats trench, trench beats assault.
@@ -30,7 +31,7 @@ Three.js and the fonts load from public CDNs, so the first load needs a connecti
 | Drag, wheel, Q E | Pan, zoom, rotate |
 | 1 2 3 | Pressure valve |
 | Z X C | Battle orders |
-| R F T | Leader power, scout, discoveries |
+| R F T O | Leader power, scout, discoveries, objectives |
 | Space | Pause |
 
 ## Architecture
@@ -41,6 +42,7 @@ The rules never touch the screen. Game state is plain JSON, so it can be saved, 
 | --- | --- |
 | `js/world.js` | Map generation: hexes, provinces, railways |
 | `js/sim.js` | Game rules and state |
+| `js/goals.js` | Secret objectives |
 | `js/ai.js` | Rival factions |
 | `js/view.js` | Three.js scene, read-only over the state |
 | `js/models.js`, `js/portraits.js` | Procedural models and leader portraits |
