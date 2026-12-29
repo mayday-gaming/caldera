@@ -21,6 +21,7 @@ Three.js and the fonts load from public CDNs, so the first load needs a connecti
 - **Four leaders**, each with a trait and a power. The three you don't pick become rivals.
 - **Economy**: coal and iron feed foundries, steel builds walkers and airships. High pressure speeds everything up until something explodes.
 - **Battles**: assault beats fire, fire beats trench, trench beats assault.
+- **Supply lines**: provinces cut off from the capital by rail produce half, can't recruit, fight worse and lose troops. Rival railways can be sabotaged.
 - **Fog of war**, scouts, diplomacy, four eras of discoveries, uprisings and other island events.
 
 | Input | Action |
